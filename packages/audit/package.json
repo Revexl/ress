@@ -1,0 +1,7 @@
+{
+  "name": "@ress/audit",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Shared audit log format + sink interface. Every RESS service writes audit events through this so 'who did what' has one shape and one destination.",
+  "main": "src/index.js"
+}

@@ -1,0 +1,20 @@
+{
+  "name": "ress",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Revexl Enterprise Shared Services — Portal + License Server + Training Center + shared kernel packages",
+  "workspaces": [
+    "packages/*",
+    "services/*",
+    "portal"
+  ],
+  "scripts": {
+    "dev:db": "docker compose up -d postgres",
+    "dev:db:down": "docker compose down",
+    "lint": "echo 'lint not wired yet'",
+    "test": "echo 'no workspace tests wired yet'"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}

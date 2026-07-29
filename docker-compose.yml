@@ -1,0 +1,22 @@
+services:
+  # One Postgres for the whole RESS dev environment. Per-service DBs are
+  # created on first boot by init-db.sh. Prod mirrors this with one RDS
+  # instance holding per-service databases; split only when a service
+  # outgrows the shared cluster (see infra/prod).
+  postgres:
+    image: postgres:16-alpine
+    container_name: ress-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-ress_dev}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-ress_dev_pw}
+      # POSTGRES_DB is intentionally omitted — init-db.sh creates all the
+      # per-service DBs (license, training, portal) instead of one big blob.
+    ports:
+      - "5432:5432"
+    volumes:
+      - ress-pg-data:/var/lib/postgresql/data
+      - ./infra/dev/init-db.sh:/docker-entrypoint-initdb.d/init-db.sh:ro
+
+volumes:
+  ress-pg-data:

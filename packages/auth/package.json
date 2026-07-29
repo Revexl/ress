@@ -1,0 +1,10 @@
+{
+  "name": "@ress/auth",
+  "version": "0.0.0",
+  "private": true,
+  "description": "RESS identity — JWT issuer/verifier, Principal shape, shared across every service that trusts RESS-issued tokens.",
+  "main": "src/index.js",
+  "dependencies": {
+    "jsonwebtoken": "^9.0.2"
+  }
+}

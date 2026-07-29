@@ -1,0 +1,7 @@
+{
+  "name": "@ress/events",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Cross-service event bus. In-process EventEmitter in dev; swap to Kafka/RabbitMQ/SNS in prod without touching callers.",
+  "main": "src/index.js"
+}

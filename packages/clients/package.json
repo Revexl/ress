@@ -1,0 +1,7 @@
+{
+  "name": "@ress/clients",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Typed clients for external systems RESS talks to: Content Suite (rxl-content), MarketForge, Zoom, Teams. Thin wrappers over their public APIs.",
+  "main": "src/index.js"
+}

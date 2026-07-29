@@ -1,0 +1,7 @@
+{
+  "name": "@ress/products",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Product registry — the single place a Revexl product (Ancorh, AegisMM, Uplift, …) is declared. Read by ELS, RTP, MarketForge Partner extension, and the Portal tile grid.",
+  "main": "src/index.js"
+}
