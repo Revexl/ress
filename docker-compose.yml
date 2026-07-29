@@ -13,7 +13,10 @@ services:
       # POSTGRES_DB is intentionally omitted — init-db.sh creates all the
       # per-service DBs (license, training, portal) instead of one big blob.
     ports:
-      - "5432:5432"
+      # Host 5433 → container 5432. 5432 is reserved for other local Postgres
+      # stacks (odb-cx-platform, MarketForge, rxl-content, etc). Override the
+      # host side with RESS_PG_HOST_PORT if 5433 is also taken.
+      - "${RESS_PG_HOST_PORT:-5433}:5432"
     volumes:
       - ress-pg-data:/var/lib/postgresql/data
       - ./infra/dev/init-db.sh:/docker-entrypoint-initdb.d/init-db.sh:ro
