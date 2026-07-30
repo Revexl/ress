@@ -38,7 +38,7 @@ app.use('/api', routes);
 // Root endpoint
 app.get('/', (req, res) => {
   res.json({
-    name: 'Ancorh License Server',
+    name: 'Revexl License Server',
     version: '1.0.0',
     status: 'running',
   });
@@ -75,7 +75,7 @@ async function start() {
     // Start HTTP server
     const server = app.listen(PORT, () => {
       logger.info('════════════════════════════════════════════════');
-      logger.info(` Ancorh License Server v1.0.0`);
+      logger.info(` Revexl License Server v1.0.0`);
       logger.info(` Port: ${PORT}`);
       logger.info(` MongoDB: Connected`);
       logger.info(` Environment: ${process.env.NODE_ENV || 'development'}`);
