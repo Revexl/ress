@@ -82,9 +82,60 @@ async function authenticate(req, res, next) {
         return res.status(401).json({ error: 'Token format outdated. Please sign in again.' });
     }
 
-    // Always load the fresh user — role changes and isActive flips must
-    // take effect immediately, not at token expiry.
-    const user = await User.findById(userId);
+    // Federation for RESS-issued tokens:
+    //   Legacy ELS tokens have `userId` = Mongo ObjectId as string → findById works.
+    //   RESS tokens have `sub` = Portal UUID → findById will not match. When it
+    //   doesn't, fall back to an email lookup and, if the user still isn't
+    //   present, auto-provision an ELS User linked to the Portal identity.
+    //   This is the "first-time RESS handoff" path; subsequent logins reuse the
+    //   ELS User.portalUserId link and skip the email fallback.
+    let user = null;
+    if (decoded._source === 'legacy') {
+        user = await User.findById(userId);
+    } else {
+        // RESS token. Prefer explicit federation link, then username-by-email,
+        // then create. ELS's User model uses `username` as the login
+        // identifier (lowercase email-string, indexed), so a RESS token
+        // carrying `email: admin@revexl.local` maps to
+        // `username: admin@revexl.local` here.
+        user = await User.findOne({ portalUserId: userId });
+        if (!user && decoded.email) {
+            const uname = String(decoded.email).toLowerCase();
+            user = await User.findOne({ username: uname });
+            if (user) {
+                // First RESS-token login for a pre-existing ELS user — stamp
+                // the federation link so future logins bypass the fallback.
+                user.portalUserId = userId;
+                await user.save();
+            }
+        }
+        if (!user && decoded.email) {
+            // Auto-provision an ELS mirror. Role is derived from the RESS
+            // Principal.roles — admin/superuser at RESS becomes ELS admin;
+            // everything else lands as a viewer that a real ELS admin has
+            // to promote deliberately.
+            const ressRoles = Array.isArray(decoded.roles) ? decoded.roles.map(r => String(r).toLowerCase()) : [];
+            const isRessAdmin = ressRoles.includes('admin') || ressRoles.includes('super admin');
+            // Unrecoverable random password so this user can only sign in
+            // via RESS SSO — no legacy password flow works until an ELS
+            // admin resets it deliberately.
+            const bcrypt = require('bcryptjs');
+            const crypto = require('crypto');
+            const passwordHash = await bcrypt.hash(crypto.randomBytes(32).toString('hex'), 12);
+            user = new User({
+                username:      String(decoded.email).toLowerCase(),
+                passwordHash,
+                fullName:      decoded.email,
+                role:          isRessAdmin ? 'admin' : 'viewer',
+                isActive:      true,
+                portalUserId:  userId,
+                mustChangePassword: false,
+                passwordChangedAt: new Date(),
+            });
+            await user.save();
+            logger.info(`[federation] auto-provisioned ELS user from RESS token: ${user.username}`);
+        }
+    }
     if (!user) {
         return res.status(401).json({ error: 'User no longer exists.' });
     }

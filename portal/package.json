@@ -1,0 +1,29 @@
+{
+  "name": "portal",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Revexl Portal — the SSO front door + admin shell for RESS. Login here, hand off to Licenses / Training / Marketing / Content via short-lived scoped tokens.",
+  "main": "src/server.js",
+  "type": "commonjs",
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "node src/server.js",
+    "migrate": "node src/db/migrate.js"
+  },
+  "dependencies": {
+    "@ress/auth": "*",
+    "@ress/rbac": "*",
+    "@ress/products": "*",
+    "@ress/events": "*",
+    "@ress/audit": "*",
+    "@ress/clients": "*",
+    "bcryptjs": "^3.0.3",
+    "cors": "^2.8.6",
+    "dotenv": "^17.4.2",
+    "express": "^4.22.1",
+    "express-rate-limit": "^7.4.1",
+    "helmet": "^8.1.0",
+    "pg": "^8.13.1",
+    "winston": "^3.19.0"
+  }
+}

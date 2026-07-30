@@ -66,6 +66,12 @@ const userSchema = new mongoose.Schema({
 
     // Provenance
     createdBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User', default: null },
+
+    // RESS federation link. Populated the first time a user signs in via
+    // a Portal-issued (RESS) JWT. Once set, ELS resolves the ELS User
+    // straight from Principal.sub without an email fallback. Unique when
+    // present; null-safe so pre-federation users don't collide.
+    portalUserId: { type: String, default: null, index: true, sparse: true, unique: true },
 }, { timestamps: true });
 
 // ── Convenience accessors ────────────────────────────────────────────────────
