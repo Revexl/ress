@@ -21,5 +21,19 @@ services:
       - ress-pg-data:/var/lib/postgresql/data
       - ./infra/dev/init-db.sh:/docker-entrypoint-initdb.d/init-db.sh:ro
 
+  # MongoDB for the License Server. ELS is Mongo-native today and stays
+  # there through P1 — no schema migration during a refactor. Postgres
+  # above serves RTP + Portal. Prod mirrors this: one RDS + one Mongo
+  # cluster. Override RESS_MONGO_HOST_PORT if 27017 is also taken.
+  mongo:
+    image: mongo:7
+    container_name: ress-mongo
+    restart: unless-stopped
+    ports:
+      - "${RESS_MONGO_HOST_PORT:-27017}:27017"
+    volumes:
+      - ress-mongo-data:/data/db
+
 volumes:
   ress-pg-data:
+  ress-mongo-data:

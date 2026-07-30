@@ -52,7 +52,37 @@ const PRODUCTS = {
         tagline:     'Digital asset management with rendition pipeline',
         brand:       { primary: '#F59E0B', logo: null },
     },
-    // Placeholder for future entries — Uplift, CCASS, Provena, Vaeloq, …
+    // ── Portfolio placeholders — registered so ELS's catalog cross-check
+    //    passes today; each product owner fills the display/tagline as it
+    //    firms up. `status: 'draft'` mirrors ELS's own placeholder marker. ──
+    uplift: {
+        key:         'uplift',
+        displayName: 'Uplift',
+        status:      'draft',
+        tagline:     'HR + workforce enablement (product page pending)',
+        brand:       { primary: '#EC4899', logo: null },
+    },
+    ccass: {
+        key:         'ccass',
+        displayName: 'CCASS',
+        status:      'draft',
+        tagline:     'Customer care & assistance suite (product page pending)',
+        brand:       { primary: '#3B82F6', logo: null },
+    },
+    provena: {
+        key:         'provena',
+        displayName: 'Provena',
+        status:      'draft',
+        tagline:     'Provenance platform (product page pending)',
+        brand:       { primary: '#14B8A6', logo: null },
+    },
+    vaeloq: {
+        key:         'vaeloq',
+        displayName: 'Vaeloq',
+        status:      'draft',
+        tagline:     'Portfolio-tier product (product page pending)',
+        brand:       { primary: '#8B5CF6', logo: null },
+    },
 };
 
 function list() {
