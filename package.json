@@ -6,13 +6,37 @@
   "workspaces": [
     "packages/*",
     "services/*",
-    "portal"
+    "services/*/frontend",
+    "portal",
+    "portal/frontend"
   ],
   "scripts": {
-    "dev:db": "docker compose up -d postgres",
+    "dev":         "concurrently -n portal-api,portal-ui,rtp-api,rtp-ui -c cyan,blue,yellow,magenta \"npm:dev:portal-api\" \"npm:dev:portal-ui\" \"npm:dev:rtp-api\" \"npm:dev:rtp-ui\"",
+    "dev:portal":  "concurrently -n portal-api,portal-ui -c cyan,blue \"npm:dev:portal-api\" \"npm:dev:portal-ui\"",
+    "dev:rtp":     "concurrently -n rtp-api,rtp-ui -c yellow,magenta \"npm:dev:rtp-api\" \"npm:dev:rtp-ui\"",
+    "dev:els":     "concurrently -n els-api,els-ui -c green,white \"npm:dev:els-api\" \"npm:dev:els-ui\"",
+    "dev:all":     "concurrently -n portal-api,portal-ui,rtp-api,rtp-ui,els-api,els-ui -c cyan,blue,yellow,magenta,green,white \"npm:dev:portal-api\" \"npm:dev:portal-ui\" \"npm:dev:rtp-api\" \"npm:dev:rtp-ui\" \"npm:dev:els-api\" \"npm:dev:els-ui\"",
+
+    "dev:portal-api": "node portal/src/server.js",
+    "dev:portal-ui":  "npm --workspace portal-frontend run dev",
+    "dev:rtp-api":    "node services/training-center/src/server.js",
+    "dev:rtp-ui":     "npm --workspace training-center-frontend run dev",
+    "dev:els-api":    "node services/license-server/src/index.js",
+    "dev:els-ui":     "cross-env PORT=3200 BROWSER=none npm --workspace ancorh-license-admin start",
+
+    "dev:db":      "docker compose up -d",
     "dev:db:down": "docker compose down",
+
+    "migrate":     "npm run migrate:portal && npm run migrate:rtp",
+    "migrate:portal": "npm --workspace portal run migrate",
+    "migrate:rtp":    "npm --workspace training-center run migrate",
+
     "lint": "echo 'lint not wired yet'",
     "test": "echo 'no workspace tests wired yet'"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.0",
+    "cross-env":    "^7.0.3"
   },
   "engines": {
     "node": ">=20.0.0"
