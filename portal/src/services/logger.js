@@ -10,6 +10,7 @@
 
 const winston = require('winston');
 const audit = require('@ress/audit');
+const db = require('../db');
 
 const logger = winston.createLogger({
     level: process.env.LOG_LEVEL || 'info',
@@ -25,10 +26,14 @@ const logger = winston.createLogger({
     transports: [ new winston.transports.Console() ],
 });
 
+// Two sinks fan-out at every audit.write() call:
+//   1. Winston stream — always on, so logs remain the last-resort record
+//      of what happened even if Postgres is down.
+//   2. Postgres — writes to ress_portal.audit_events. Shared across
+//      services so a single SELECT answers "who touched X."
 audit.addSink({
-    async write(event) {
-        logger.info(`audit: ${JSON.stringify(event)}`);
-    },
+    async write(event) { logger.info(`audit: ${JSON.stringify(event)}`); },
 });
+audit.addSink(audit.pgSink(db));
 
 module.exports = logger;

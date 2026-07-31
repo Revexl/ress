@@ -72,6 +72,24 @@ async function start() {
     // Start scheduled tasks
     startScheduler();
 
+    // P4.3 — register cross-service event subscribers. RTP wants a copy
+    // of license.issued/revoked so it can auto-enroll users in training
+    // tracks. In-process getBus() already fans out to any local
+    // subscriber; addHttpSubscriber adds an outbound POST for each
+    // configured URL. If RTP is down, publish still returns — the
+    // subscriber's failure is logged, license issuance proceeds.
+    const { getBus, EVENTS } = require('@ress/events');
+    const webhookUrls = (process.env.EVENT_WEBHOOK_URLS || '').split(',').map(s => s.trim()).filter(Boolean);
+    const webhookSecret = process.env.EVENT_WEBHOOK_SECRET;
+    for (const url of webhookUrls) {
+      getBus().addHttpSubscriber({
+        url,
+        secret: webhookSecret,
+        events: [EVENTS.LICENSE_ISSUED, EVENTS.LICENSE_REVOKED, EVENTS.LICENSE_MODIFIED],
+      });
+      logger.info(`[events] webhook subscriber registered: ${url}`);
+    }
+
     // Start HTTP server
     const server = app.listen(PORT, () => {
       logger.info('════════════════════════════════════════════════');

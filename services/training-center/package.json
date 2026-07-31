@@ -12,11 +12,12 @@
     "import":  "node src/importer/cli.js"
   },
   "dependencies": {
-    "@ress/auth":     "*",
-    "@ress/rbac":     "*",
-    "@ress/products": "*",
-    "@ress/events":   "*",
-    "@ress/audit":    "*",
+    "@ress/auth":         "*",
+    "@ress/rbac":         "*",
+    "@ress/products":     "*",
+    "@ress/events":       "*",
+    "@ress/audit":        "*",
+    "@ress/entitlements": "*",
     "cors":           "^2.8.6",
     "dotenv":         "^17.4.2",
     "express":        "^4.22.1",

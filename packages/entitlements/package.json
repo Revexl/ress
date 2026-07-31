@@ -1,0 +1,7 @@
+{
+  "name": "@ress/entitlements",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Product × Tier → Training-Track mapping. The declarative rulebook that turns 'you bought Ancorh Enterprise' into 'you're enrolled in these training tracks'.",
+  "main": "src/index.js"
+}

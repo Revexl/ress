@@ -38,12 +38,35 @@ function _makeEvent(name, payload, meta) {
 function createInProcessBus() {
     const emitter = new EventEmitter();
     emitter.setMaxListeners(100);
+    // HTTP subscribers — services in other processes that want a copy of
+    // named events POSTed to them. Each entry: { url, secret, events }.
+    // Fired at publish() alongside in-process listeners so both fan-outs
+    // stay in one call site.
+    const httpSubscribers = [];
 
     async function publish(name, payload, meta = {}) {
         const event = _makeEvent(name, payload, meta);
-        // setImmediate so publishers aren't blocked on subscriber work
+        // In-process fanout (setImmediate so publishers aren't blocked)
         setImmediate(() => emitter.emit(name, event));
+        // HTTP fanout — best-effort. A subscriber being down MUST NOT block
+        // the publisher. Prod driver (Kafka/SNS) replaces this with a
+        // broker-side queue that handles retries.
+        for (const sub of httpSubscribers) {
+            if (sub.events && !sub.events.includes(name)) continue;
+            setImmediate(async () => {
+                try {
+                    await _postToWebhook(sub, event);
+                } catch (err) {
+                    process.stderr.write(`[@ress/events] webhook ${sub.url} failed: ${err.message}\n`);
+                }
+            });
+        }
         return event;
+    }
+
+    function addHttpSubscriber({ url, secret, events }) {
+        if (!url) throw new Error('addHttpSubscriber: url required');
+        httpSubscribers.push({ url, secret: secret || null, events: events || null });
     }
 
     function subscribe(pattern, handler) {
@@ -66,9 +89,30 @@ function createInProcessBus() {
 
     async function close() {
         emitter.removeAllListeners();
+        httpSubscribers.length = 0;
     }
 
-    return { publish, subscribe, close, _driver: 'in-process' };
+    return { publish, subscribe, addHttpSubscriber, close, _driver: 'in-process' };
+}
+
+// Node 18+ has global fetch — no axios dep needed. Times out at 5s so a
+// hung subscriber doesn't pile up outstanding requests.
+async function _postToWebhook(sub, event) {
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 5_000);
+    try {
+        const headers = { 'Content-Type': 'application/json' };
+        if (sub.secret) headers['X-Ress-Event-Secret'] = sub.secret;
+        const res = await fetch(sub.url, {
+            method: 'POST',
+            headers,
+            body: JSON.stringify(event),
+            signal: ctrl.signal,
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    } finally {
+        clearTimeout(timer);
+    }
 }
 
 // Module-level singleton — every service in the same process shares one bus.

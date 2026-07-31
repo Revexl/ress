@@ -81,4 +81,6 @@ async function writePermissionViolation({ principal, module, action, service, co
     });
 }
 
-module.exports = { write, writePermissionViolation, addSink, consoleSink, _clearSinksForTests };
+const pgSink = require('./pgSink');
+
+module.exports = { write, writePermissionViolation, addSink, consoleSink, pgSink, _clearSinksForTests };
