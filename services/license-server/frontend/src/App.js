@@ -52,7 +52,7 @@ function Sidebar() {
   return (
     <aside className="sidebar">
       <div className="sidebar-brand">
-        <h2>Ancorh</h2>
+        <h2>Revexl</h2>
         <span className="sidebar-subtitle">License Server</span>
       </div>
       <nav className="sidebar-nav">
