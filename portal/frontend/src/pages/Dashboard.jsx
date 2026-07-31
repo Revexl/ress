@@ -30,7 +30,13 @@ export default function Dashboard() {
     useEffect(() => {
         Promise.all([api.me(), api.products()])
             .then(([m, p]) => { setMe(m.user); setProducts(p.products); })
-            .catch(e => setErr(e.message));
+            .catch(e => {
+                // 401 means the token in localStorage is stale or expired.
+                // api.js already cleared it — bounce to /login so the next
+                // render doesn't linger on the empty dashboard.
+                if (e.status === 401) { nav('/login', { replace: true }); return; }
+                setErr(e.message);
+            });
     }, []);
 
     function logout() {

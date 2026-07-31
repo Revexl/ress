@@ -9,7 +9,14 @@ export default function Catalog() {
     useEffect(() => {
         api.listTracks()
             .then(r => setTracks(r.tracks))
-            .catch(e => setErr(e.message));
+            .catch(e => {
+                // 401 = stale token; api.js has already cleared it. Reload
+                // so App.jsx's RequireAuth re-checks and renders the NoAuth
+                // screen (with a Portal link) instead of stranding a broken
+                // catalog with a red error banner.
+                if (e.status === 401) { window.location.reload(); return; }
+                setErr(e.message);
+            });
     }, []);
 
     async function enroll(trackId) {
