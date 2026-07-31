@@ -1,0 +1,28 @@
+{
+  "name": "training-center",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Revexl Training Platform (RTP) — replaces the static Ancorh + AegisMM training sites with a real service: enrollment, progress, exams, certificates, live sessions.",
+  "main": "src/server.js",
+  "type": "commonjs",
+  "scripts": {
+    "start":   "node src/server.js",
+    "dev":     "node src/server.js",
+    "migrate": "node src/db/migrate.js",
+    "import":  "node src/importer/cli.js"
+  },
+  "dependencies": {
+    "@ress/auth":     "*",
+    "@ress/rbac":     "*",
+    "@ress/products": "*",
+    "@ress/events":   "*",
+    "@ress/audit":    "*",
+    "cors":           "^2.8.6",
+    "dotenv":         "^17.4.2",
+    "express":        "^4.22.1",
+    "helmet":         "^8.1.0",
+    "marked":         "^15.0.4",
+    "pg":             "^8.13.1",
+    "winston":        "^3.19.0"
+  }
+}
