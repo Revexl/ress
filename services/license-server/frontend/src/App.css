@@ -122,19 +122,28 @@ body {
 .sidebar-footer {
   padding: 16px 20px;
   border-top: 1px solid var(--navy-lighter);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
 }
 
-.sidebar-footer .sidebar-logout {
+.sidebar-footer .sidebar-logout,
+.sidebar-footer .sidebar-back-portal {
   width: 100%;
   color: #CBD5E1 !important;
   border-color: #475569 !important;
   background: transparent !important;
+  text-align: center;
+  text-decoration: none;
+  display: inline-block;
 }
 
-.sidebar-footer .sidebar-logout:hover {
+.sidebar-footer .sidebar-logout:hover,
+.sidebar-footer .sidebar-back-portal:hover {
   color: #FFFFFF !important;
   border-color: #94A3B8 !important;
   background: #1E293B !important;
+  text-decoration: none;
 }
 
 .main-content {

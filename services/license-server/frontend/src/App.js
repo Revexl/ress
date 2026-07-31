@@ -69,6 +69,17 @@ function Sidebar() {
         ))}
       </nav>
       <div className="sidebar-footer">
+        {/* Portal is the SSO front door for the whole RESS stack. When a user
+            landed here via /sso/handoff/licenses they need a one-click way
+            back — matches the "Back to Portal" link RTP already has. If
+            REACT_APP_PORTAL_URL isn't set (running ELS standalone), default
+            to :5173 in dev; prod builds set it to the deployed portal URL. */}
+        <a
+          className="btn btn-outline sidebar-back-portal"
+          href={process.env.REACT_APP_PORTAL_URL || 'http://localhost:5173'}
+        >
+          ← Portal
+        </a>
         <button className="btn btn-outline sidebar-logout" onClick={handleLogout}>
           Logout
         </button>

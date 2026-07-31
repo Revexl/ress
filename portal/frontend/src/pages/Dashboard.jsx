@@ -10,16 +10,34 @@ import { clearToken } from '../lib/auth.js';
 const TILE_META = {
     licenses:    { title: 'Licenses',    tag: 'ELS',           blurb: 'License issuance, revenue, fleet health' },
     training:    { title: 'Training',    tag: 'RTP',           blurb: 'Product & compliance training tracks' },
-    ancorh:      { title: 'Ancorh',      tag: 'Product',       blurb: 'EAM / CMMS / EHS platform' },
-    aegismm:     { title: 'AegisMM',     tag: 'Product',       blurb: 'Private-first multimodal RAG + KM' },
     marketforge: { title: 'MarketForge', tag: 'Marketing',     blurb: 'Grounded content generation + campaigns' },
     docvault:    { title: 'DocVault',    tag: 'Content Suite', blurb: 'Document management + approval workflow' },
     assetforge:  { title: 'AssetForge',  tag: 'Content Suite', blurb: 'Digital asset management + renditions' },
+    ancorh:      { title: 'Ancorh',      tag: 'Product App',   blurb: 'Open the Ancorh EAM/CMMS/EHS app' },
+    aegismm:     { title: 'AegisMM',     tag: 'Product App',   blurb: 'Open the AegisMM RAG + KM app' },
 };
 
-// Tiles the admin always sees regardless of product access — these are
-// operator surfaces, not customer products.
-const ADMIN_TILES = ['licenses', 'training'];
+// The two dashboard sections and what belongs in each:
+//
+// - SHARED SERVICES (top): admin surfaces owned by RESS/RMP/Content Suite.
+//   Licenses is the ONLY place licensing is managed (per Ancorh, per AegisMM,
+//   per any future product) — there is no per-product license UI to
+//   duplicate. Training/Marketing/Content are the same pattern.
+//
+// - PRODUCT APPS (bottom): SSO entry points into the actual customer-facing
+//   products. Useful for admins who also use these products themselves;
+//   noise for pure operators. They are NOT admin surfaces.
+//
+// This grouping fixes the "why so many product cards" question by making
+// the mental model visible: shared services are cross-product; product apps
+// are the products themselves.
+const SHARED_SERVICES = ['licenses', 'training', 'marketforge', 'docvault', 'assetforge'];
+const PRODUCT_APPS    = ['ancorh', 'aegismm', 'uplift', 'ccass', 'provena', 'vaeloq'];
+
+// Which shared-service tiles admins always see (the operator surfaces) —
+// regardless of whether they have per-product access. licenses + training
+// are the two admins care about even if they don't personally use any product.
+const ADMIN_SHARED = ['licenses', 'training'];
 
 export default function Dashboard() {
     const nav = useNavigate();
@@ -53,8 +71,29 @@ export default function Dashboard() {
     if (!me) return <div className="shell"><div className="loading">Loading…</div></div>;
 
     const isAdmin = me.roles.includes('admin');
-    const productTiles = products.map(p => p.key);
-    const tileKeys = [...(isAdmin ? ADMIN_TILES : []), ...productTiles];
+    const accessible = new Set(products.map(p => p.key));
+
+    // Shared services the user can see = admin's default set + anything
+    // from productAccess that lives in the shared-services list.
+    const sharedTiles = SHARED_SERVICES.filter(k => (isAdmin && ADMIN_SHARED.includes(k)) || accessible.has(k));
+    // Product-app tiles = filtered by what the caller has access to.
+    const productTiles = PRODUCT_APPS.filter(k => accessible.has(k));
+
+    const renderTile = (key) => {
+        const meta = TILE_META[key] || { title: key, tag: 'Product App', blurb: '' };
+        return (
+            <button
+                key={key}
+                className="tile"
+                onClick={() => openTile(key)}
+                title={`Open ${meta.title}`}
+            >
+                <div className="tile-tag">{meta.tag}</div>
+                <div className="tile-title">{meta.title}</div>
+                <div className="tile-blurb">{meta.blurb}</div>
+            </button>
+        );
+    };
 
     return (
         <div className="shell">
@@ -73,26 +112,25 @@ export default function Dashboard() {
             </header>
 
             <main className="dashboard">
-                <h2 className="section-title">Your workspaces</h2>
-                <p className="section-sub">Click a tile to hand off with single-sign-on.</p>
+                {sharedTiles.length > 0 && (
+                    <>
+                        <h2 className="section-title">Shared services</h2>
+                        <p className="section-sub">Cross-product admin surfaces. Licensing, training, marketing, content — managed once for every product.</p>
+                        <div className="tile-grid">{sharedTiles.map(renderTile)}</div>
+                    </>
+                )}
 
-                <div className="tile-grid">
-                    {tileKeys.map(key => {
-                        const meta = TILE_META[key] || { title: key, tag: 'Product', blurb: '' };
-                        return (
-                            <button
-                                key={key}
-                                className="tile"
-                                onClick={() => openTile(key)}
-                                title={`Open ${meta.title}`}
-                            >
-                                <div className="tile-tag">{meta.tag}</div>
-                                <div className="tile-title">{meta.title}</div>
-                                <div className="tile-blurb">{meta.blurb}</div>
-                            </button>
-                        );
-                    })}
-                </div>
+                {productTiles.length > 0 && (
+                    <>
+                        <h2 className="section-title" style={{ marginTop: 32 }}>Product apps</h2>
+                        <p className="section-sub">Jump into a product application with single sign-on.</p>
+                        <div className="tile-grid">{productTiles.map(renderTile)}</div>
+                    </>
+                )}
+
+                {sharedTiles.length === 0 && productTiles.length === 0 && (
+                    <p className="section-sub">No workspaces are assigned to your account yet.</p>
+                )}
             </main>
         </div>
     );
