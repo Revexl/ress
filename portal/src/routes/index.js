@@ -15,6 +15,7 @@ const { requireAuth } = require('@ress/auth');
 const products = require('@ress/products');
 const authCtrl = require('../controllers/auth');
 const ssoCtrl = require('../controllers/sso');
+const adminCtrl = require('../controllers/admin');
 
 const router = express.Router();
 
@@ -45,5 +46,8 @@ router.get('/products',           requireAuth, (req, res) => {
     res.json({ products: visible });
 });
 router.get('/sso/handoff/:product', requireAuth, ssoCtrl.handoff);
+
+// Admin surfaces (P4.5). Endpoint-level admin check inside each controller.
+router.get('/admin/audit-events', requireAuth, adminCtrl.listAuditEvents);
 
 module.exports = router;

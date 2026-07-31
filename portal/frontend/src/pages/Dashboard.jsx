@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { api } from '../lib/api.js';
 import { clearToken } from '../lib/auth.js';
 
@@ -107,6 +107,7 @@ export default function Dashboard() {
                 </div>
                 <div className="topbar-right">
                     <span className="user-chip">{me.displayName || me.email}</span>
+                    {isAdmin && <Link to="/admin" className="btn-link">Admin</Link>}
                     <button className="btn-link" onClick={logout}>Sign out</button>
                 </div>
             </header>

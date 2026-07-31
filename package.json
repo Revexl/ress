@@ -31,6 +31,8 @@
     "migrate:portal": "npm --workspace portal run migrate",
     "migrate:rtp":    "npm --workspace training-center run migrate",
 
+    "seed:p4":     "node scripts/seed_p4_demo.js",
+
     "lint": "echo 'lint not wired yet'",
     "test": "echo 'no workspace tests wired yet'"
   },
