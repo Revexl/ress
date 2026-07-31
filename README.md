@@ -46,31 +46,52 @@ system, one license authority.
 
 | Phase | Status | Deliverable |
 |---|---|---|
-| **P0** | ✅ **scaffolded** | Monorepo shell, six shared packages, docker-compose Postgres, this README |
-| P1 | pending | ELS refactored to import shared kernel (no behavior change) |
-| P2 | pending | Portal shell + auth issuance + tiles (Licenses / Training / Marketing SSO / Content SSO) |
-| P3 | pending | RTP: models, importer for existing Ancorh + Aegis content, learner UI, progress |
-| P4 | pending | ELS → RTP entitlement bus, Product×Tier→Track mapping |
-| P5 | pending | RTP exams + attempts + certificates (PDF) |
-| P6 | pending | RTP live sessions (Zoom + Teams providers) |
-| P7 | pending | MarketForge Partner extension (separate PR in `c:\marketforge`) |
-| P8 | pending | End-to-end: create Partner → provisions in MF → co-branded generation → attribution event to ELS |
-| P9 | pending | Retire static training sites (redirects) |
+| P0 | ✅ shipped | Monorepo shell, six shared packages, docker-compose Postgres + Mongo |
+| P1 | ✅ shipped | ELS refactored into `services/license-server/`, dual-token auth, `@ress/products` cross-check, event emissions on license lifecycle, Winston as `@ress/audit` sink |
+| P2 | ✅ shipped | Portal API (5000) + Vite/React frontend (5173). Bootstrap admin. Login + SSO handoff via URL fragment. ELS federation lookup + auto-provisioning |
+| P3 | ✅ shipped | RTP: schema, importer (163 lessons live: Ancorh 128, AegisMM 35), read-only API, Vite/React learner UI (3300), Training tile wired |
+| **P4** | **in progress** | Postgres audit sink, entitlement bus (ELS→RTP auto-enroll), Product×Tier→Track mapping, seed script, Portal admin page |
+| P5 | pending | RTP live sessions (Zoom + Teams), exams + attempts + certificates (PDF) |
+| P6 | pending | MarketForge Partner extension (separate PR in `c:\marketforge`) |
+| P7 | pending | Retire static training sites (redirects) |
 
 ## Dev
 
 ```bash
-# 1. Bring up Postgres
+# 1. Bring up shared infra (Postgres :5433 + Mongo :27017)
 cp .env.example .env
 npm run dev:db
 
-# 2. Install workspaces (once packages/* have real deps)
+# 2. Install workspaces (once)
 npm install
 
-# 3. From P1 onward, individual services will get their own `npm run dev`
+# 3. Apply pending migrations
+npm run migrate
+
+# 4. Boot the everyday four (Portal API + UI, RTP API + UI)
+npm run dev
 ```
 
-Postgres exposes three per-service DBs on first boot: `ress_license`, `ress_training`, `ress_portal`. See `infra/dev/init-db.sh`.
+Postgres has three per-service DBs: `ress_license` (unused so far — ELS is on Mongo), `ress_training`, `ress_portal`.
+
+### Ports
+
+| Service | Port | Command |
+|---|---|---|
+| Postgres | 5433 | `npm run dev:db` |
+| Mongo | 27017 | `npm run dev:db` |
+| Portal API | 5000 | `npm run dev:portal-api` (or `npm run dev`) |
+| Portal frontend | 5173 | `npm run dev:portal-ui` (or `npm run dev`) |
+| RTP API | 5002 | `npm run dev:rtp-api` (or `npm run dev`) |
+| RTP frontend | 3300 | `npm run dev:rtp-ui` (or `npm run dev`) |
+| ELS API | 5001 | `npm run dev:els-api` (or `npm run dev:els`) |
+| ELS admin UI | 3200 | `npm run dev:els-ui` (or `npm run dev:els`) |
+
+`npm run dev:all` boots all six Node services under `concurrently` with color-prefixed logs.
+
+### Bootstrap login
+
+Portal creates the initial superadmin from `ADMIN_EMAIL` / `ADMIN_PASSWORD` in `.env`. Default: `admin@revexl.local` / `Admin@2026`.
 
 ## Cross-service event flows
 
