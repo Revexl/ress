@@ -3,41 +3,27 @@ import { Link, useNavigate } from 'react-router-dom';
 import { api } from '../lib/api.js';
 import { clearToken } from '../lib/auth.js';
 
-// Which tile links to which handoff target. Real products (ancorh,
-// aegismm, marketforge, docvault, assetforge) hand off through
-// /sso/handoff/<key>. Two "aliases" ('licenses', 'training') are
-// tile-only shortcuts that the Portal API resolves to service URLs.
+// Portal is the front door for RESS's SHARED admin surfaces — the cross-
+// product tools every Revexl operator uses (licensing, training,
+// marketing, content). The individual product apps (Ancorh, AegisMM,
+// Uplift, …) live at their own URLs at customer sites and are not
+// managed from here. If a user needs Ancorh they open Ancorh; they do
+// not proxy through Portal for it. Keeping product tiles on the
+// dashboard just added noise for the actual audience (admins).
 const TILE_META = {
     licenses:    { title: 'Licenses',    tag: 'ELS',           blurb: 'License issuance, revenue, fleet health' },
     training:    { title: 'Training',    tag: 'RTP',           blurb: 'Product & compliance training tracks' },
     marketforge: { title: 'MarketForge', tag: 'Marketing',     blurb: 'Grounded content generation + campaigns' },
     docvault:    { title: 'DocVault',    tag: 'Content Suite', blurb: 'Document management + approval workflow' },
     assetforge:  { title: 'AssetForge',  tag: 'Content Suite', blurb: 'Digital asset management + renditions' },
-    ancorh:      { title: 'Ancorh',      tag: 'Product App',   blurb: 'Open the Ancorh EAM/CMMS/EHS app' },
-    aegismm:     { title: 'AegisMM',     tag: 'Product App',   blurb: 'Open the AegisMM RAG + KM app' },
 };
 
-// The two dashboard sections and what belongs in each:
-//
-// - SHARED SERVICES (top): admin surfaces owned by RESS/RMP/Content Suite.
-//   Licenses is the ONLY place licensing is managed (per Ancorh, per AegisMM,
-//   per any future product) — there is no per-product license UI to
-//   duplicate. Training/Marketing/Content are the same pattern.
-//
-// - PRODUCT APPS (bottom): SSO entry points into the actual customer-facing
-//   products. Useful for admins who also use these products themselves;
-//   noise for pure operators. They are NOT admin surfaces.
-//
-// This grouping fixes the "why so many product cards" question by making
-// the mental model visible: shared services are cross-product; product apps
-// are the products themselves.
+// Order matters — this is the tile render order on the dashboard.
 const SHARED_SERVICES = ['licenses', 'training', 'marketforge', 'docvault', 'assetforge'];
-const PRODUCT_APPS    = ['ancorh', 'aegismm', 'uplift', 'ccass', 'provena', 'vaeloq'];
 
-// Which shared-service tiles admins always see (the operator surfaces) —
-// regardless of whether they have per-product access. licenses + training
-// are the two admins care about even if they don't personally use any product.
-const ADMIN_SHARED = ['licenses', 'training'];
+// Which tiles admins see by default even without an explicit productAccess
+// grant — the operator surfaces every Revexl admin uses.
+const ADMIN_DEFAULTS = ['licenses', 'training', 'marketforge', 'docvault', 'assetforge'];
 
 export default function Dashboard() {
     const nav = useNavigate();
@@ -73,14 +59,14 @@ export default function Dashboard() {
     const isAdmin = me.roles.includes('admin');
     const accessible = new Set(products.map(p => p.key));
 
-    // Shared services the user can see = admin's default set + anything
-    // from productAccess that lives in the shared-services list.
-    const sharedTiles = SHARED_SERVICES.filter(k => (isAdmin && ADMIN_SHARED.includes(k)) || accessible.has(k));
-    // Product-app tiles = filtered by what the caller has access to.
-    const productTiles = PRODUCT_APPS.filter(k => accessible.has(k));
+    // Shared services the user can see = admin's default set (shown to
+    // every admin regardless of per-product grants) unioned with anything
+    // the productAccess record explicitly grants. Non-admins with no
+    // shared-service access see the empty-state note below.
+    const sharedTiles = SHARED_SERVICES.filter(k => (isAdmin && ADMIN_DEFAULTS.includes(k)) || accessible.has(k));
 
     const renderTile = (key) => {
-        const meta = TILE_META[key] || { title: key, tag: 'Product App', blurb: '' };
+        const meta = TILE_META[key] || { title: key, tag: 'Service', blurb: '' };
         return (
             <button
                 key={key}
@@ -113,23 +99,13 @@ export default function Dashboard() {
             </header>
 
             <main className="dashboard">
-                {sharedTiles.length > 0 && (
+                {sharedTiles.length > 0 ? (
                     <>
                         <h2 className="section-title">Shared services</h2>
-                        <p className="section-sub">Cross-product admin surfaces. Licensing, training, marketing, content — managed once for every product.</p>
+                        <p className="section-sub">Cross-product admin surfaces — managed once for every Revexl product.</p>
                         <div className="tile-grid">{sharedTiles.map(renderTile)}</div>
                     </>
-                )}
-
-                {productTiles.length > 0 && (
-                    <>
-                        <h2 className="section-title" style={{ marginTop: 32 }}>Product apps</h2>
-                        <p className="section-sub">Jump into a product application with single sign-on.</p>
-                        <div className="tile-grid">{productTiles.map(renderTile)}</div>
-                    </>
-                )}
-
-                {sharedTiles.length === 0 && productTiles.length === 0 && (
+                ) : (
                     <p className="section-sub">No workspaces are assigned to your account yet.</p>
                 )}
             </main>
