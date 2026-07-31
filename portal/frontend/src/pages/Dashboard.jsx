@@ -9,7 +9,7 @@ import { clearToken } from '../lib/auth.js';
 // tile-only shortcuts that the Portal API resolves to service URLs.
 const TILE_META = {
     licenses:    { title: 'Licenses',    tag: 'ELS',           blurb: 'License issuance, revenue, fleet health' },
-    training:    { title: 'Training',    tag: 'RTP (coming)',  blurb: 'Product & compliance training tracks' },
+    training:    { title: 'Training',    tag: 'RTP',           blurb: 'Product & compliance training tracks' },
     ancorh:      { title: 'Ancorh',      tag: 'Product',       blurb: 'EAM / CMMS / EHS platform' },
     aegismm:     { title: 'AegisMM',     tag: 'Product',       blurb: 'Private-first multimodal RAG + KM' },
     marketforge: { title: 'MarketForge', tag: 'Marketing',     blurb: 'Grounded content generation + campaigns' },
@@ -73,14 +73,12 @@ export default function Dashboard() {
                 <div className="tile-grid">
                     {tileKeys.map(key => {
                         const meta = TILE_META[key] || { title: key, tag: 'Product', blurb: '' };
-                        const isPlaceholder = key === 'training';
                         return (
                             <button
                                 key={key}
-                                className={`tile ${isPlaceholder ? 'tile-placeholder' : ''}`}
-                                onClick={() => !isPlaceholder && openTile(key)}
-                                disabled={isPlaceholder}
-                                title={isPlaceholder ? 'Training Center comes online in P3' : `Open ${meta.title}`}
+                                className="tile"
+                                onClick={() => openTile(key)}
+                                title={`Open ${meta.title}`}
                             >
                                 <div className="tile-tag">{meta.tag}</div>
                                 <div className="tile-title">{meta.title}</div>
