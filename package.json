@@ -32,6 +32,7 @@
     "migrate:rtp":    "npm --workspace training-center run migrate",
 
     "seed:p4":     "node scripts/seed_p4_demo.js",
+    "seed:p5":     "node scripts/seed_p5_demo.js",
 
     "lint": "echo 'lint not wired yet'",
     "test": "echo 'no workspace tests wired yet'"

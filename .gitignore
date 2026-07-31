@@ -1,4 +1,5 @@
 node_modules/
+services/*/uploads/
 .env
 .env.local
 .env.*.local
