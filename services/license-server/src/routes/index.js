@@ -8,6 +8,7 @@ const authCtrl = require('../controllers/auth');
 const billingCtrl = require('../controllers/billing');
 const signupCtrl = require('../controllers/signup');
 const usersCtrl = require('../controllers/users');
+const productsCtrl = require('../controllers/products');
 
 // ── Role helpers (named for readability) ─────────────────────────────────────
 const adminOrAbove   = requireAnyRole(['superadmin', 'admin']);
@@ -49,6 +50,10 @@ router.post(   '/users/:id/unlock',            authenticate, superadminOnly, use
 router.delete( '/users/:id',                   authenticate, superadminOnly, usersCtrl.remove);
 
 // ─── Protected: Clients (admin or above can write; auditor+viewer can read) ──
+// The product catalog, so the licence wizard stops carrying its own copy of
+// the tier names and module lists (which had already drifted from it).
+router.get(    '/products',                    authenticate, anyRole,         productsCtrl.listProducts);
+
 router.get(    '/clients',                     authenticate, anyRole,         clientsCtrl.getClients);
 router.get(    '/clients/:id',                 authenticate, anyRole,         clientsCtrl.getClientById);
 router.post(   '/clients',                     authenticate, operatorOrAbove, clientsCtrl.createClient);

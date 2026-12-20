@@ -2,55 +2,14 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import api from '../api';
 
-const TIERS = ['Free', 'Starter', 'Professional', 'Enterprise'];
-
-const TIER_DEFAULTS = {
-  Free: { userLimit: 5, price: 0 },
-  Starter: { userLimit: 25, price: 49 },
-  Professional: { userLimit: 100, price: 199 },
-  Enterprise: { userLimit: 500, price: 499 },
-};
-
-const DEFAULT_MODULES = {
-  Free: ['core', 'dashboard', 'basic_reports', 'user_management', 'notifications'],
-  Starter: [
-    'core', 'dashboard', 'basic_reports', 'advanced_reports', 'user_management',
-    'notifications', 'email_integration', 'calendar', 'file_storage', 'api_access',
-    'custom_fields', 'import_export', 'audit_trail',
-  ],
-  Professional: [
-    'core', 'dashboard', 'basic_reports', 'advanced_reports', 'user_management',
-    'notifications', 'email_integration', 'calendar', 'file_storage', 'api_access',
-    'custom_fields', 'import_export', 'audit_trail', 'workflow_automation', 'crm',
-    'project_management', 'time_tracking', 'invoicing', 'budgeting', 'inventory',
-    'purchase_orders', 'sales_pipeline', 'lead_scoring', 'marketing_automation',
-    'sms_integration', 'webhooks', 'sso', 'two_factor_auth', 'role_based_access',
-    'data_encryption', 'backup_restore', 'multi_currency', 'multi_language',
-    'custom_branding', 'white_label', 'sandbox_environment', 'version_control',
-    'approval_workflows', 'document_management', 'e_signatures', 'compliance_reports',
-    'kpi_dashboards', 'forecasting', 'resource_planning', 'gantt_charts',
-    'kanban_boards', 'sprint_management', 'bug_tracking', 'release_management',
-    'ci_cd_integration', 'performance_monitoring',
-  ],
-  Enterprise: [
-    'core', 'dashboard', 'basic_reports', 'advanced_reports', 'user_management',
-    'notifications', 'email_integration', 'calendar', 'file_storage', 'api_access',
-    'custom_fields', 'import_export', 'audit_trail', 'workflow_automation', 'crm',
-    'project_management', 'time_tracking', 'invoicing', 'budgeting', 'inventory',
-    'purchase_orders', 'sales_pipeline', 'lead_scoring', 'marketing_automation',
-    'sms_integration', 'webhooks', 'sso', 'two_factor_auth', 'role_based_access',
-    'data_encryption', 'backup_restore', 'multi_currency', 'multi_language',
-    'custom_branding', 'white_label', 'sandbox_environment', 'version_control',
-    'approval_workflows', 'document_management', 'e_signatures', 'compliance_reports',
-    'kpi_dashboards', 'forecasting', 'resource_planning', 'gantt_charts',
-    'kanban_boards', 'sprint_management', 'bug_tracking', 'release_management',
-    'ci_cd_integration', 'performance_monitoring', 'ai_insights', 'machine_learning',
-    'predictive_analytics', 'custom_ml_models', 'data_lake', 'real_time_streaming',
-    'edge_computing', 'iot_integration', 'blockchain_audit', 'quantum_ready',
-    'disaster_recovery', 'geo_redundancy', 'dedicated_support', 'sla_management',
-    'custom_integrations', 'on_premise_deploy', 'air_gap_support', 'hipaa_compliance',
-  ],
-};
+// The tier names, module lists and user limits used to be hardcoded here.
+// They are now fetched from GET /api/products, because a second copy of the
+// catalog had already drifted from the server's: this file offered Ancorh
+// Professional 51 modules where the server grants 52, and Enterprise 69
+// where it grants 67 -- three of which did not exist server-side at all.
+// Tier names are per-product (Ancorh: Free/Starter/Professional/Enterprise;
+// AegisMM: Evaluation/Team/Business/Enterprise), so they cannot be a
+// constant here even in principle.
 
 const EXPIRY_OPTIONS = [
   { label: '1 Year', value: '1y' },
@@ -62,6 +21,7 @@ const EXPIRY_OPTIONS = [
 
 const STEP_LABELS = [
   'Client',
+  'Product',
   'Tier',
   'Modules',
   'Users',
@@ -102,6 +62,7 @@ export default function LicenseGenerator() {
 
   const [step, setStep] = useState(0);
   const [clients, setClients] = useState([]);
+  const [products, setProducts] = useState([]);
   const [loading, setLoading] = useState(true);
   const [generating, setGenerating] = useState(false);
   const [error, setError] = useState('');
@@ -110,6 +71,7 @@ export default function LicenseGenerator() {
 
   // Wizard form state
   const [selectedClient, setSelectedClient] = useState(preselectedClientId);
+  const [product, setProduct] = useState('');
   const [tier, setTier] = useState('Starter');
   const [modules, setModules] = useState([]);
   const [userLimit, setUserLimit] = useState(25);
@@ -124,14 +86,23 @@ export default function LicenseGenerator() {
 
   useEffect(() => {
     loadClients();
+    loadProducts();
   }, []);
 
+  // Tier names are product-specific, so a tier selected for one product is
+  // usually meaningless for the next: fall back to the new product's first.
   useEffect(() => {
-    // Auto-populate modules and user limit when tier changes
-    const tierModules = DEFAULT_MODULES[tier] || [];
-    setModules(tierModules.map((key) => ({ key, enabled: true })));
-    setUserLimit(TIER_DEFAULTS[tier]?.userLimit || 10);
-  }, [tier]);
+    if (!currentProduct) return;
+    const names = (currentProduct.tiers || []).map((t) => t.name);
+    if (!names.includes(tier)) setTier(names[0] || '');
+  }, [product, products]);
+
+  useEffect(() => {
+    // Auto-populate modules and user limit from the catalog's tier.
+    if (!currentTier) return;
+    setModules((currentTier.modules || []).map((key) => ({ key, enabled: true })));
+    setUserLimit(currentTier.userLimit || 10);
+  }, [product, tier, products]);
 
   const loadClients = async () => {
     try {
@@ -141,6 +112,19 @@ export default function LicenseGenerator() {
       console.error('Failed to load clients:', err);
     } finally {
       setLoading(false);
+    }
+  };
+
+  const loadProducts = async () => {
+    try {
+      const res = await api.get('/products');
+      const list = res.data.products || [];
+      setProducts(list);
+      // Default to the server's own default rather than assuming 'ancorh'.
+      setProduct((prev) => prev || res.data.defaultProduct || (list[0] && list[0].key) || '');
+    } catch (err) {
+      console.error('Failed to load products:', err);
+      setError('Could not load the product catalog.');
     }
   };
 
@@ -160,6 +144,7 @@ export default function LicenseGenerator() {
     try {
       const payload = {
         clientId: selectedClient,
+        product,
         tier,
         modules: modules.filter((m) => m.enabled),
         userLimit,
@@ -183,7 +168,7 @@ export default function LicenseGenerator() {
       const res = await api.post('/licenses', payload);
 
       setResult(res.data);
-      setStep(8); // Done step
+      setStep(9); // Done step
     } catch (err) {
       setError(err.response?.data?.error || 'Failed to generate license.');
     } finally {
@@ -199,8 +184,11 @@ export default function LicenseGenerator() {
   };
 
   const selectedClientObj = clients.find((c) => c._id === selectedClient);
+  const currentProduct = products.find((pr) => pr.key === product) || null;
+  const productTiers = currentProduct ? (currentProduct.tiers || []) : [];
+  const currentTier = productTiers.find((t) => t.name === tier) || null;
   const enabledModules = modules.filter((m) => m.enabled);
-  const estimatedPrice = TIER_DEFAULTS[tier]?.price || 0;
+  const estimatedPrice = currentTier?.priceMonthly || 0;
   const isPerpetual = expiryOption === 'perpetual';
   const expiryDisplay = isPerpetual
     ? 'Perpetual'
@@ -280,38 +268,88 @@ export default function LicenseGenerator() {
           </div>
         )}
 
-        {/* Step 1: Choose Tier */}
+        {/* Step 1: Choose Product */}
         {step === 1 && (
           <div>
-            <h3 style={{ marginBottom: 16 }}>Choose License Tier</h3>
-            <div className="radio-group">
-              {TIERS.map((t) => (
-                <label
-                  key={t}
-                  className={`radio-option ${tier === t ? 'selected' : ''}`}
-                  style={{ flex: '1 1 200px', flexDirection: 'column', alignItems: 'flex-start' }}
-                >
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                    <input
-                      type="radio"
-                      name="tier"
-                      value={t}
-                      checked={tier === t}
-                      onChange={() => setTier(t)}
-                    />
-                    <strong>{t}</strong>
-                  </div>
-                  <span className="text-sm text-muted" style={{ marginTop: 4 }}>
-                    {DEFAULT_MODULES[t].length} modules | {TIER_DEFAULTS[t].userLimit} users | ${TIER_DEFAULTS[t].price}/mo
-                  </span>
-                </label>
-              ))}
-            </div>
+            <h3 style={{ marginBottom: 16 }}>Choose Product</h3>
+            <p className="text-sm text-muted" style={{ marginBottom: 16 }}>
+              The licence key prefix, the tier names and the modules granted all
+              follow from this choice.
+            </p>
+            {products.length === 0 ? (
+              <p className="text-muted">Loading the product catalog...</p>
+            ) : (
+              <div className="radio-group">
+                {products.map((pr) => (
+                  <label
+                    key={pr.key}
+                    className={`radio-option ${product === pr.key ? 'selected' : ''}`}
+                    style={{ flex: '1 1 220px', flexDirection: 'column', alignItems: 'flex-start' }}
+                  >
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                      <input
+                        type="radio"
+                        name="product"
+                        value={pr.key}
+                        checked={product === pr.key}
+                        onChange={() => setProduct(pr.key)}
+                      />
+                      <strong>{pr.displayName}</strong>
+                      {pr.status !== 'ga' && (
+                        <span className="text-sm text-muted">({pr.status})</span>
+                      )}
+                    </div>
+                    <span className="text-sm text-muted" style={{ marginTop: 4 }}>
+                      {pr.keyPrefix}- | {(pr.tiers || []).length} tiers | {pr.valueMetric}
+                    </span>
+                  </label>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* Step 2: Choose Tier -- tiers come from the selected product */}
+        {step === 2 && (
+          <div>
+            <h3 style={{ marginBottom: 4 }}>Choose License Tier</h3>
+            <p className="text-sm text-muted" style={{ marginBottom: 16 }}>
+              {currentProduct ? currentProduct.displayName : 'No product selected'}
+            </p>
+            {productTiers.length === 0 ? (
+              <p className="text-muted">This product has no tiers defined.</p>
+            ) : (
+              <div className="radio-group">
+                {productTiers.map((t) => (
+                  <label
+                    key={t.name}
+                    className={`radio-option ${tier === t.name ? 'selected' : ''}`}
+                    style={{ flex: '1 1 200px', flexDirection: 'column', alignItems: 'flex-start' }}
+                  >
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                      <input
+                        type="radio"
+                        name="tier"
+                        value={t.name}
+                        checked={tier === t.name}
+                        onChange={() => setTier(t.name)}
+                      />
+                      <strong>{t.name}</strong>
+                    </div>
+                    <span className="text-sm text-muted" style={{ marginTop: 4 }}>
+                      {(t.modules || []).length} modules
+                      {t.userLimit !== null && ` | ${t.userLimit} users`}
+                      {t.priceMonthly !== null && ` | $${t.priceMonthly}/mo`}
+                    </span>
+                  </label>
+                ))}
+              </div>
+            )}
           </div>
         )}
 
         {/* Step 2: Modules */}
-        {step === 2 && (
+        {step === 3 && (
           <div>
             <h3 style={{ marginBottom: 4 }}>Configure Modules</h3>
             <p className="text-sm text-muted mb-16">
@@ -333,7 +371,7 @@ export default function LicenseGenerator() {
         )}
 
         {/* Step 3: User Limit */}
-        {step === 3 && (
+        {step === 4 && (
           <div>
             <h3 style={{ marginBottom: 16 }}>Set User Limit</h3>
             <div className="form-group" style={{ maxWidth: 300 }}>
@@ -346,14 +384,14 @@ export default function LicenseGenerator() {
                 onChange={(e) => setUserLimit(parseInt(e.target.value, 10) || 1)}
               />
               <p className="text-sm text-muted mt-8">
-                Default for {tier}: {TIER_DEFAULTS[tier]?.userLimit} users
+                Default for {tier}: {currentTier?.userLimit} users
               </p>
             </div>
           </div>
         )}
 
         {/* Step 4: Expiry */}
-        {step === 4 && (
+        {step === 5 && (
           <div>
             <h3 style={{ marginBottom: 16 }}>Set License Duration</h3>
             <div className="radio-group" style={{ flexDirection: 'column' }}>
@@ -388,7 +426,7 @@ export default function LicenseGenerator() {
         )}
 
         {/* Step 5: Deployment Type */}
-        {step === 5 && (
+        {step === 6 && (
           <div>
             <h3 style={{ marginBottom: 16 }}>Deployment Type</h3>
             <div className="radio-group">
@@ -420,7 +458,7 @@ export default function LicenseGenerator() {
         )}
 
         {/* Step 6: White-Label & Region Lock */}
-        {step === 6 && (
+        {step === 7 && (
           <div>
             <h3 style={{ marginBottom: 16 }}>White-Label & Region Lock</h3>
             <p style={{ fontSize: 13, color: '#64748b', marginBottom: 16 }}>
@@ -487,7 +525,7 @@ export default function LicenseGenerator() {
         )}
 
         {/* Step 7: Review */}
-        {step === 7 && (
+        {step === 8 && (
           <div>
             <h3 style={{ marginBottom: 16 }}>Review License Configuration</h3>
             <div className="review-summary">
@@ -561,7 +599,7 @@ export default function LicenseGenerator() {
         )}
 
         {/* Step 8: Done */}
-        {step === 8 && result && (
+        {step === 9 && result && (
           <div>
             <div className="alert alert-success">
               License generated successfully!
@@ -659,7 +697,7 @@ export default function LicenseGenerator() {
                 Next
               </button>
             )}
-            {step === 7 && (
+            {step === 8 && (
               <button
                 className="btn btn-primary"
                 onClick={handleGenerate}
