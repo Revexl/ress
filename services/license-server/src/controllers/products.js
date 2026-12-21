@@ -31,7 +31,17 @@ function listProducts(req, res) {
                 priceMonthly: typeof tier.priceMonthly === 'number' ? tier.priceMonthly : null,
                 userLimit:    typeof tier.userLimit === 'number' ? tier.userLimit : null,
                 limits:       catalog.limitsFor(product.key, name) || {},
-                modules:      (tier.modules || []).map((m) => (m && m.key) ? m.key : m),
+                // Pass the full enriched module object through — the UI needs
+                // name / category / description / includes / requires /
+                // backendPaths / tier / status to render each module as a
+                // clickable card with a detail drawer. Previously this was
+                // stripped to just the key, which is why Step 4 could only
+                // ever show a checkbox and a prettified identifier.
+                modules:      (tier.modules || []).map((m) => (
+                    m && typeof m === 'object'
+                        ? { ...m }
+                        : { key: m, enabled: true }
+                )),
             };
         }),
     }));

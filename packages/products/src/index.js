@@ -97,4 +97,24 @@ function has(key) {
     return Object.prototype.hasOwnProperty.call(PRODUCTS, key);
 }
 
-module.exports = { PRODUCTS, list, get, has };
+// ── Per-product module manifests ────────────────────────────────────────
+// Each product may export its own enriched module catalog (what each
+// module does, which tier grants it, what it requires). The License
+// Server consumes these when a licence is generated and when the
+// wizard renders Step 4. New products add their manifest the same way.
+const ancorhModules = require('./ancorh-modules');
+
+const MODULE_MANIFESTS = {
+    ancorh: ancorhModules,
+};
+
+/**
+ * Enriched module manifest for a product, or null if the product doesn't
+ * publish one yet (placeholder products like `uplift`, `ccass` currently
+ * fall in this bucket until each owner ships their own manifest).
+ */
+function getModuleManifest(productKey) {
+    return MODULE_MANIFESTS[productKey] || null;
+}
+
+module.exports = { PRODUCTS, list, get, has, getModuleManifest };

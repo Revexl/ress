@@ -46,6 +46,135 @@ function formatModuleName(key) {
   return key.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
 }
 
+// Stable category ordering for the Modules step. Any category not listed
+// here (e.g. legacy modules missing metadata) falls into "Other" at the end.
+const CATEGORY_ORDER = [
+  'Foundation', 'Operations', 'Safety', 'Quality',
+  'Vendor', 'Finance', 'Analytics', 'Advanced', 'Vertical',
+];
+
+function groupModulesByCategory(mods) {
+  const buckets = new Map();
+  for (const m of mods) {
+    const cat = m.category || 'Other';
+    if (!buckets.has(cat)) buckets.set(cat, []);
+    buckets.get(cat).push(m);
+  }
+  const ordered = [];
+  for (const cat of CATEGORY_ORDER) {
+    if (buckets.has(cat)) {
+      ordered.push({ category: cat, items: buckets.get(cat) });
+      buckets.delete(cat);
+    }
+  }
+  // Append any categories we didn't anticipate (alphabetical for stability).
+  for (const cat of Array.from(buckets.keys()).sort()) {
+    ordered.push({ category: cat, items: buckets.get(cat) });
+  }
+  return ordered;
+}
+
+/**
+ * Slide-over panel showing a module's full detail. Rendered inside Step 4
+ * when `activeModule` is set. Closes on Escape, on the backdrop, or on the
+ * close button; lets the operator toggle the module directly from the drawer
+ * without hunting for its card in the grid.
+ */
+function ModuleDetailDrawer({ module, allModules, onClose, onToggle }) {
+  useEffect(() => {
+    const onKey = (e) => { if (e.key === 'Escape') onClose(); };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [onClose]);
+
+  // Resolve dependency keys into display-ready references so the drawer can
+  // show "requires: Work Orders" not "requires: work_orders".
+  const resolveDep = (key) => {
+    const found = allModules.find((m) => m.key === key);
+    return found ? (found.name || formatModuleName(key)) : formatModuleName(key);
+  };
+
+  return (
+    <div className="module-drawer-backdrop" onClick={onClose}>
+      <aside className="module-drawer" onClick={(e) => e.stopPropagation()}>
+        <header className="module-drawer-header">
+          <div>
+            <div className="module-drawer-category">{module.category || 'Module'}</div>
+            <h3 className="module-drawer-title">{module.name || formatModuleName(module.key)}</h3>
+            <div className="module-drawer-badges">
+              {module.tier && <span className="module-drawer-badge tier">{module.tier} tier</span>}
+              {module.status && (
+                <span className={`module-drawer-badge status-${module.status}`}>{module.status}</span>
+              )}
+              <code className="module-drawer-key">{module.key}</code>
+            </div>
+          </div>
+          <button type="button" className="module-drawer-close" onClick={onClose} aria-label="Close">×</button>
+        </header>
+
+        <div className="module-drawer-body">
+          {module.description && (
+            <section className="module-drawer-section">
+              <h4>About</h4>
+              <p>{module.description}</p>
+            </section>
+          )}
+
+          {module.includes && module.includes.length > 0 && (
+            <section className="module-drawer-section">
+              <h4>What's included</h4>
+              <ul>
+                {module.includes.map((item, i) => (<li key={i}>{item}</li>))}
+              </ul>
+            </section>
+          )}
+
+          {module.requires && module.requires.length > 0 && (
+            <section className="module-drawer-section">
+              <h4>Requires</h4>
+              <ul className="module-drawer-deps">
+                {module.requires.map((depKey) => (
+                  <li key={depKey}>{resolveDep(depKey)} <code>({depKey})</code></li>
+                ))}
+              </ul>
+            </section>
+          )}
+
+          {module.backendPaths && module.backendPaths.length > 0 && (
+            <section className="module-drawer-section">
+              <h4>Backend surface</h4>
+              <ul className="module-drawer-paths">
+                {module.backendPaths.map((p) => (<li key={p}><code>{p}</code></li>))}
+              </ul>
+            </section>
+          )}
+
+          {!module.description && !module.includes && (
+            <section className="module-drawer-section">
+              <p className="text-sm text-muted">
+                No descriptive metadata available for this module yet. The licence will still
+                grant <code>{module.key}</code> at the server.
+              </p>
+            </section>
+          )}
+        </div>
+
+        <footer className="module-drawer-footer">
+          <label className="module-drawer-toggle">
+            <input
+              type="checkbox"
+              checked={module.enabled}
+              onChange={() => onToggle(module.key)}
+            />
+            <span>{module.enabled ? 'Included in this licence' : 'Not included'}</span>
+          </label>
+          <button type="button" className="btn btn-secondary" onClick={onClose}>Close</button>
+        </footer>
+      </aside>
+    </div>
+  );
+}
+
 function getExpiryDate(option, customDate) {
   if (option === 'perpetual') return null;
   if (option === 'custom') return customDate || null;
@@ -84,6 +213,10 @@ export default function LicenseGenerator() {
   const [allowedRegions, setAllowedRegions] = useState([]);
   const [allowedInstanceCount, setAllowedInstanceCount] = useState(1);
 
+  // Which module (if any) is currently open in the Step 4 detail drawer.
+  // Null when the drawer is closed; the full module object when open.
+  const [activeModule, setActiveModule] = useState(null);
+
   useEffect(() => {
     loadClients();
     loadProducts();
@@ -99,8 +232,16 @@ export default function LicenseGenerator() {
 
   useEffect(() => {
     // Auto-populate modules and user limit from the catalog's tier.
+    // The API now returns enriched module objects ({key, name, category,
+    // description, includes, requires, backendPaths, tier, status}); keep the
+    // metadata so Step 4 can render a card + detail drawer. Legacy string
+    // entries from products that haven't published a manifest yet still work.
     if (!currentTier) return;
-    setModules((currentTier.modules || []).map((key) => ({ key, enabled: true })));
+    setModules((currentTier.modules || []).map((m) => (
+      typeof m === 'object' && m !== null
+        ? { ...m, enabled: m.enabled !== false }
+        : { key: m, enabled: true }
+    )));
     setUserLimit(currentTier.userLimit || 10);
   }, [product, tier, products]);
 
@@ -348,25 +489,65 @@ export default function LicenseGenerator() {
           </div>
         )}
 
-        {/* Step 2: Modules */}
+        {/* Step 2: Modules — grouped by category, each a clickable card with a detail drawer */}
         {step === 3 && (
           <div>
             <h3 style={{ marginBottom: 4 }}>Configure Modules</h3>
             <p className="text-sm text-muted mb-16">
-              {enabledModules.length} of {modules.length} modules enabled for {tier} tier
+              {enabledModules.length} of {modules.length} modules enabled for {tier} tier · click a card for details
             </p>
-            <div className="module-grid">
-              {modules.map((mod) => (
-                <label key={mod.key} className="module-item">
-                  <input
-                    type="checkbox"
-                    checked={mod.enabled}
-                    onChange={() => toggleModule(mod.key)}
-                  />
-                  <span className="module-name">{formatModuleName(mod.key)}</span>
-                </label>
-              ))}
-            </div>
+            {groupModulesByCategory(modules).map(({ category, items }) => (
+              <div key={category} className="module-category">
+                <div className="module-category-header">
+                  <span className="module-category-name">{category}</span>
+                  <span className="module-category-count">
+                    {items.filter((m) => m.enabled).length} / {items.length} enabled
+                  </span>
+                </div>
+                <div className="module-grid">
+                  {items.map((mod) => (
+                    <div
+                      key={mod.key}
+                      className={`module-card ${mod.enabled ? 'is-enabled' : 'is-disabled'}`}
+                    >
+                      <label className="module-card-toggle">
+                        <input
+                          type="checkbox"
+                          checked={mod.enabled}
+                          onChange={() => toggleModule(mod.key)}
+                        />
+                        <span className="module-card-name">{mod.name || formatModuleName(mod.key)}</span>
+                      </label>
+                      {mod.status && mod.status !== 'ga' && (
+                        <span className={`module-card-status status-${mod.status}`}>{mod.status}</span>
+                      )}
+                      {mod.description && (
+                        <p className="module-card-desc">
+                          {mod.description.length > 110
+                            ? mod.description.slice(0, 110).trimEnd() + '…'
+                            : mod.description}
+                        </p>
+                      )}
+                      <button
+                        type="button"
+                        className="module-card-details-btn"
+                        onClick={() => setActiveModule(mod)}
+                      >
+                        Details →
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            ))}
+            {activeModule && (
+              <ModuleDetailDrawer
+                module={activeModule}
+                allModules={modules}
+                onClose={() => setActiveModule(null)}
+                onToggle={toggleModule}
+              />
+            )}
           </div>
         )}
 
