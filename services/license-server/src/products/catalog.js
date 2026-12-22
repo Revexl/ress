@@ -18,34 +18,28 @@
  * mirrors the original Ancorh model (list price vs. modelled ACV).
  */
 
-// ── Ancorh module catalog (unchanged from models/License.js DEFAULT_MODULES) ──
-const ANCORH_FREE = [
-  'core', 'dashboard', 'basic_reports', 'user_management', 'notifications',
-];
-const ANCORH_STARTER = [
-  ...ANCORH_FREE, 'advanced_reports', 'email_integration', 'calendar',
-  'file_storage', 'api_access', 'custom_fields', 'import_export', 'audit_trail',
-];
-const ANCORH_PRO_EXTRAS = [
-  'workflow_automation', 'crm', 'project_management', 'time_tracking', 'invoicing',
-  'budgeting', 'inventory', 'purchase_orders', 'sales_pipeline', 'lead_scoring',
-  'marketing_automation', 'sms_integration', 'webhooks', 'sso', 'two_factor_auth',
-  'role_based_access', 'data_encryption', 'backup_restore', 'multi_currency',
-  'multi_language', 'custom_branding', 'white_label', 'sandbox_environment',
-  'version_control', 'approval_workflows', 'document_management', 'e_signatures',
-  'compliance_reports', 'kpi_dashboards', 'forecasting', 'resource_planning',
-  'gantt_charts', 'kanban_boards', 'sprint_management', 'bug_tracking',
-  'release_management', 'ci_cd_integration', 'performance_monitoring',
-  'property_lease_management',
-];
-const ANCORH_ENT_EXTRAS = [
-  'ai_insights', 'machine_learning', 'predictive_analytics', 'custom_ml_models',
-  'data_lake', 'real_time_streaming', 'edge_computing', 'iot_integration',
-  'disaster_recovery', 'geo_redundancy', 'sla_management', 'custom_integrations',
-  'on_premise_deploy', 'air_gap_support', 'hipaa_compliance',
-];
-const ANCORH_PRO = [...ANCORH_STARTER, ...ANCORH_PRO_EXTRAS];
-const ANCORH_ENT = [...ANCORH_PRO, ...ANCORH_ENT_EXTRAS];
+// ── Ancorh module catalog ────────────────────────────────────────────────
+// Sourced from @ress/products' Ancorh manifest. Previously these lists were
+// generic SaaS placeholders (crm, lead_scoring, marketing_automation,
+// gantt_charts, sprint_management, bug_tracking, property_lease_management,
+// ci_cd_integration, blockchain_audit, quantum_ready, dedicated_support)
+// that had no backend here. The licence wizard was granting modules that
+// don't exist. Now every entry has a real backend route behind it; see
+// packages/products/src/ancorh-modules.js.
+const ancorhManifest = (() => {
+  try {
+    return require('@ress/products').getModuleManifest('ancorh');
+  } catch (err) {
+    // Resolving @ress/products can only fail when ELS is running outside the
+    // workspace. The cross-check below prints a clear message either way.
+    return null;
+  }
+})();
+
+const ANCORH_FREE_MODULES         = ancorhManifest ? ancorhManifest.modulesForTier('Free')         : [];
+const ANCORH_STARTER_MODULES      = ancorhManifest ? ancorhManifest.modulesForTier('Starter')      : [];
+const ANCORH_PROFESSIONAL_MODULES = ancorhManifest ? ancorhManifest.modulesForTier('Professional') : [];
+const ANCORH_ENTERPRISE_MODULES   = ancorhManifest ? ancorhManifest.modulesForTier('Enterprise')   : [];
 
 // ── AegisMM module catalog (private-first, fully-local multimodal RAG + KM) ──
 // Value metric differs from a seat-only SaaS: AegisMM is compute-bound and licensed
@@ -70,7 +64,18 @@ const AEGIS_ENTERPRISE = [
   'observability_audit', 'usage_metering', 'white_label', 'folder_import_s3',
 ];
 
-const asModules = (keys) => keys.map((key) => ({ key, enabled: true }));
+// asModules accepts either an array of string keys (legacy / placeholder /
+// AegisMM style) or an array of enriched module objects from a manifest.
+// Enriched entries pass through with metadata intact so the Generate-License
+// UI can show descriptions, categories, dependencies and backend paths on
+// click. Legacy string entries get wrapped as { key, enabled } with no
+// metadata — the UI handles both.
+const asModules = (items) => items.map((item) => {
+  if (item && typeof item === 'object' && item.key) {
+    return { ...item, enabled: true };
+  }
+  return { key: item, enabled: true };
+});
 
 const PRODUCTS = {
   // ───────────────────────── Ancorh (existing, unchanged) ─────────────────────
@@ -81,10 +86,10 @@ const PRODUCTS = {
     valueMetric: 'per_seat',
     deploymentModes: ['saas', 'dedicated', 'on-premise'],
     tiers: {
-      Free:         { priceMonthly: 0,   mrr: 0,    userLimit: 5,   modules: asModules(ANCORH_FREE) },
-      Starter:      { priceMonthly: 49,  mrr: 500,  userLimit: 25,  modules: asModules(ANCORH_STARTER) },
-      Professional: { priceMonthly: 199, mrr: 1500, userLimit: 100, modules: asModules(ANCORH_PRO) },
-      Enterprise:   { priceMonthly: 499, mrr: 3500, userLimit: 500, modules: asModules(ANCORH_ENT) },
+      Free:         { priceMonthly: 0,   mrr: 0,    userLimit: 5,   modules: asModules(ANCORH_FREE_MODULES) },
+      Starter:      { priceMonthly: 49,  mrr: 500,  userLimit: 25,  modules: asModules(ANCORH_STARTER_MODULES) },
+      Professional: { priceMonthly: 199, mrr: 1500, userLimit: 100, modules: asModules(ANCORH_PROFESSIONAL_MODULES) },
+      Enterprise:   { priceMonthly: 499, mrr: 3500, userLimit: 500, modules: asModules(ANCORH_ENTERPRISE_MODULES) },
     },
   },
 
