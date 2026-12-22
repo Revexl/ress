@@ -506,6 +506,132 @@ const ANCORH_MODULES = [
         requires: ['user_access'],
         backendPaths: ['/api/audit-log', '/api/compliance-audit-log'],
     },
+
+    // ═══════════════════════════════════════════════════════════════════════
+    // WAVE-2 DOMAINS added after the initial manifest. Each of these shipped
+    // during the gap-matrix completion pass (release tag
+    // matrix-complete-2026-11-01) and had real models + routes in the
+    // backend but no entry here. Keep descriptions anchored to the actual
+    // models so a reader can trace a module → files.
+    // ═══════════════════════════════════════════════════════════════════════
+
+    // ───────────────────── DEEP PROCESS SAFETY (Safety, Professional) ──
+    {
+        key: 'process_safety_deep', name: 'Process Safety (PSSR / SCE / LSI)',
+        category: 'Safety', tier: 'Professional', status: 'ga',
+        description: 'The deeper process-safety surface beyond generic Safety Programs: Pre-Startup Safety Reviews, Safety Critical Elements with performance standards, Life Safety Impairments with mitigations, site-wide safety plans, and process safety indicator programs. For plants that have to answer to a process safety regulator, not just an occupational safety one.',
+        includes: ['Pre-Startup Safety Review (PSSR)', 'Safety Critical Elements + performance standards', 'Life Safety Impairments + mitigations', 'Site Safety Plan', 'Process Safety Indicator Program', 'Process Safety Events register'],
+        requires: ['safety_programs', 'incidents'],
+        backendPaths: ['/api/process-safety', '/api/process-safety-evidence'],
+    },
+    {
+        key: 'bowtie_risk', name: 'Bowtie Risk Analysis',
+        category: 'Safety', tier: 'Professional', status: 'ga',
+        description: 'Bowtie diagrams linking hazards → threats → preventive barriers → top event → mitigative barriers → consequences. The barrier-based risk model major-hazard facilities actually use.',
+        includes: ['Bowtie diagrams', 'Threat + consequence trees', 'Barrier register + health checks', 'Link to Safety Critical Elements'],
+        requires: ['process_safety_deep'],
+        backendPaths: ['/api/bowtie'],
+    },
+
+    // ───────────────────── CROSS-INDUSTRY OPS (Advanced, Enterprise) ──
+    {
+        key: 'cold_chain', name: 'Cold Chain Logistics',
+        category: 'Advanced', tier: 'Enterprise', status: 'ga',
+        description: 'End-to-end temperature-controlled logistics: shipments with per-reading history, storage units with alarm events, excursion detection, and Mean Kinetic Temperature (MKT) assessments for regulated products (vaccines, biologics, pharma raw materials, food). Cross-industry — used by healthcare, pharma, food and biotech.',
+        includes: ['Cold-chain shipments + readings', 'Storage units + alarm events', 'Excursion detection', 'MKT assessments', 'Threshold → auto-WO'],
+        requires: ['iot', 'assets'],
+        backendPaths: ['/api/cold-chain'],
+    },
+    {
+        key: 'laboratory_management', name: 'Laboratory Management',
+        category: 'Advanced', tier: 'Enterprise', status: 'ga',
+        description: 'Dedicated lab surface: analytical methods with validation state, sample intake and chain-of-custody, qualification protocols (IQ/OQ/PQ), instrument calibration records, Certificates of Analysis issued to customers, and SLA breach tracking. Sits alongside Batch Records + IQC but handles the lab as a service, not a step in a production run.',
+        includes: ['Analytical Methods + validation', 'Laboratory Samples + chain-of-custody', 'Qualification Protocols (IQ/OQ/PQ)', 'Calibration Records', 'Certificates of Analysis', 'SLA breach tracking'],
+        requires: ['batch_records', 'document_management'],
+        backendPaths: ['/api/laboratory'],
+    },
+    {
+        key: 'pest_control', name: 'Pest Control',
+        category: 'Advanced', tier: 'Enterprise', status: 'ga',
+        description: 'Pest control device placement + inspection visits. Required for food-safety audits (SQF, BRC, FSSC 22000) and for hospitals / pharmaceutical facilities under JCI FMS. Device map, visit log, finding → corrective action.',
+        includes: ['Pest control devices + map', 'Inspection visits + findings', 'Corrective actions', 'Audit-ready reports'],
+        requires: ['locations'],
+        backendPaths: ['/api/pest-control'],
+    },
+
+    // ───────────────────── INDUSTRY VERTICAL PACKS (added Wave-2) ─────
+    {
+        key: 'vertical_food_safety', name: 'Industry Vertical Pack — Food Safety',
+        category: 'Vertical', tier: 'Enterprise', status: 'ga',
+        description: 'HACCP-first food-safety operations. CCP plans with monitoring + deviation flows, allergen changeover procedures, foreign-body detector logs (metal detectors, X-ray, optical sorters), and mock recall exercises for audit readiness. Covers SQF / BRC / FSSC 22000 evidence.',
+        includes: ['HACCP Plans', 'CCP Monitoring Records + Deviations', 'Allergen Changeover', 'Foreign Body Detector logs', 'Mock Recall Exercises'],
+        requires: ['regulatory_library', 'compliance_controls'],
+        backendPaths: ['/api/food-safety', '/api/haccp', '/api/mock-recall', '/api/foreign-body'],
+    },
+    {
+        key: 'vertical_dairy', name: 'Industry Vertical Pack — Milk Quality & Dairy',
+        category: 'Vertical', tier: 'Enterprise', status: 'ga',
+        description: 'Milk collection → milking plant → quality testing operations. Fat, protein, somatic cell count, total bacterial count tracked per collection with plant-side tests on milking equipment. Pairs with Food Safety and Cold Chain for dairy processors.',
+        includes: ['Milk Collection records', 'Milking Plants + Plant Tests', 'Milk Quality Results (fat/protein/SCC/TBC)', 'Link to Cold Chain shipments'],
+        requires: ['assets', 'cold_chain'],
+        backendPaths: ['/api/milk', '/api/milking'],
+    },
+    {
+        key: 'vertical_livestock', name: 'Industry Vertical Pack — Livestock & Animal Management',
+        category: 'Vertical', tier: 'Enterprise', status: 'ga',
+        description: 'Animal-centric operations: individual animals, groups, movements between locations, veterinary treatments with withdrawal periods, and Animal Enterprise Management assignments. For dairy, beef, poultry, fisheries and research herds.',
+        includes: ['Animals + Animal Groups', 'Animal Movements between locations', 'Livestock Treatments + withdrawal periods', 'AEM Assignments'],
+        requires: ['locations'],
+        backendPaths: ['/api/animals', '/api/livestock'],
+    },
+    {
+        key: 'vertical_crop', name: 'Industry Vertical Pack — Crop Production & Agriculture',
+        category: 'Vertical', tier: 'Enterprise', status: 'ga',
+        description: 'Field-based crop operations: crop blocks (field + season), harvest records, irrigation events, agrochemical applications with re-entry and pre-harvest intervals, and field safety notices. Pairs with Compliance for GAP / organic certification trails.',
+        includes: ['Crop Blocks (field + season)', 'Harvest Records', 'Irrigation Events', 'Agrochemical Applications + REI/PHI', 'Field Safety Notices'],
+        requires: ['locations'],
+        backendPaths: ['/api/crop', '/api/agriculture'],
+    },
+    {
+        key: 'vertical_water_utility', name: 'Industry Vertical Pack — Water & Wastewater Operations',
+        category: 'Vertical', tier: 'Enterprise', status: 'ga',
+        description: 'Water utility operations: backflow prevention assembly register + annual tests, chemical dosing logs by dosing point, water balance accounting (abstracted vs billed vs non-revenue), Water Quality Sampling Plans, and CSO/SSO sewer overflow reporting required by consent.',
+        includes: ['Backflow Assemblies + Annual Tests', 'Chemical Dose Logs by Dosing Point', 'Water Balance accounting', 'Water Quality Sampling Plans', 'CSO/SSO sewer overflow reporting'],
+        requires: ['env_monitoring', 'assets'],
+        backendPaths: ['/api/backflow', '/api/water', '/api/wastewater'],
+    },
+    {
+        key: 'vertical_mining_deep', name: 'Industry Vertical Pack — Mine Safety & Blast Management',
+        category: 'Vertical', tier: 'Enterprise', status: 'ga',
+        description: 'Deeper mining operations than the base Mining pack: blast design with hole patterns + explosives, blast event execution + post-blast inspection, and strata monitoring stations with instrumentation for ground-control hazards.',
+        includes: ['Blast Designs + hole patterns', 'Blast Events + post-blast inspections', 'Strata Monitoring Stations', 'Ground-control hazard register'],
+        requires: ['vertical_mining'],
+        backendPaths: ['/api/blast', '/api/strata'],
+    },
+    {
+        key: 'vertical_tailings', name: 'Industry Vertical Pack — Tailings & Mine Waste',
+        category: 'Vertical', tier: 'Enterprise', status: 'ga',
+        description: 'Tailings Storage Facility (TSF) operations under GISTM / Canadian OMS: dams with Emergency Preparedness & Response Plans, piezometer / inclinometer instruments with readings, and approved closure plans. For facilities that have to declare conformance to a regulator.',
+        includes: ['Tailings Dams + metadata', 'Emergency Preparedness & Response Plans (EPRPs)', 'Tailings Instruments + Readings (piezometer, inclinometer, pond level)', 'Closure Plans'],
+        requires: ['vertical_mining'],
+        backendPaths: ['/api/tailings'],
+    },
+    {
+        key: 'vertical_power_grid', name: 'Industry Vertical Pack — Power Generation & Grid',
+        category: 'Vertical', tier: 'Enterprise', status: 'ga',
+        description: 'Power utility operations: Power Transformers with their maintenance history, Outage Events (planned + unplanned) with cause codes, and the asset model needed for grid-reliability KPIs (SAIDI / SAIFI). Pairs with Analytics for regulator reporting.',
+        includes: ['Power Transformers + nameplate', 'Outage Events (planned + unplanned)', 'Cause codes + duration', 'Hooks into reliability KPIs (SAIDI / SAIFI)'],
+        requires: ['assets'],
+        backendPaths: ['/api/power', '/api/grid'],
+    },
+    {
+        key: 'vertical_refrigeration', name: 'Industry Vertical Pack — Refrigeration Plant',
+        category: 'Vertical', tier: 'Enterprise', status: 'beta',
+        description: 'Refrigeration plant management for F-gas and ammonia systems: plant register with charge quantities, leak-tightness inspection cadence, refrigerant movement log, and compliance against the F-gas Regulation / IMO MARPOL for marine refrigeration. Being wired to HTTP on `feat/food-safety-and-refrigeration-http`.',
+        includes: ['Refrigeration Plants + charge quantities', 'Leak-tightness inspection cadence', 'Refrigerant movement log', 'F-gas / MARPOL compliance evidence'],
+        requires: ['assets', 'env_monitoring'],
+        backendPaths: ['/api/refrigeration'],
+    },
 ];
 
 /**
